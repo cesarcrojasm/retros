@@ -6,7 +6,14 @@ const PAGE_SIZE = 20
 const XLSX_FILENAME = 'retros-historial.xlsx'
 
 function displayDate(value) {
-  return new Date(`${value}T12:00:00`).toLocaleDateString('es-CO')
+  const date = new Date(`${value}T12:00:00`)
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })
+      .formatToParts(date)
+      .map(({ type, value: part }) => [type, part]),
+  )
+  const month = parts.month.replace(/\.$/, '')
+  return `${parts.weekday} ${parts.day} ${month.charAt(0).toUpperCase()}${month.slice(1)}`
 }
 
 function formatHours(value) {
@@ -217,9 +224,12 @@ export default function History({ token }) {
                   <tr className="text-slate-700">
                     <td className="whitespace-nowrap px-3 py-3">
                       <label className="sr-only" htmlFor={`reading-date-${reading.id}`}>Fecha de {reading.machine_name}</label>
-                      <input id={`reading-date-${reading.id}`} type="date" value={reading.reading_date} disabled={rowBusy} onChange={(event) => {
-                        if (event.target.value && event.target.value !== reading.reading_date) updateReading(reading, { reading_date: event.target.value })
-                      }} className="w-36 rounded-lg border-slate-300 px-2 py-2 text-sm disabled:opacity-60" />
+                      <div className="flex flex-col gap-1">
+                        <span className="font-medium text-slate-700">{displayDate(reading.reading_date)}</span>
+                        <input id={`reading-date-${reading.id}`} type="date" value={reading.reading_date} disabled={rowBusy} onChange={(event) => {
+                          if (event.target.value && event.target.value !== reading.reading_date) updateReading(reading, { reading_date: event.target.value })
+                        }} className="w-36 rounded-lg border-slate-300 px-2 py-2 text-sm disabled:opacity-60" />
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       <label className="sr-only" htmlFor={`reading-machine-${reading.id}`}>Máquina de la lectura del {displayDate(reading.reading_date)}</label>

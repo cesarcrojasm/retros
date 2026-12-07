@@ -52,6 +52,7 @@ describe('History', () => {
     })
     render(<History token="jwt" />)
     const hours = await screen.findByLabelText('Horas reales de Excavadora')
+    expect(screen.getByText('sábado 5 Dic')).toBeInTheDocument()
     fireEvent.change(hours, { target: { value: '18080' } })
     fireEvent.blur(hours)
 
