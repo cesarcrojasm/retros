@@ -15,7 +15,7 @@ npm install
 Set-Location ..
 ```
 
-Completa `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en `backend/.env`. Reemplaza los valores de ejemplo; no dejes textos `replace-with` ni URLs placeholder. La clave de Anthropic es opcional para arrancar: sin ella la extracción informa que no está disponible y el usuario puede escribir la lectura. No uses `DISABLE_AUTH=true` fuera de desarrollo local.
+Completa `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en `backend/.env`. Reemplaza los valores de ejemplo; no dejes textos `replace-with` ni URLs placeholder. La clave de Gemini es opcional para arrancar: sin ella la extracción informa que no está disponible y el usuario puede escribir la lectura. No uses `DISABLE_AUTH=true` fuera de desarrollo local.
 
 En dos terminales:
 
@@ -29,7 +29,7 @@ Set-Location frontend
 npm run dev
 ```
 
-Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:5175`. Para iniciar sesión necesitas `APP_PASSWORD` y `SESSION_SECRET`; el backend no necesita credenciales de Anthropic para permitir el registro manual.
+Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:5175`. Para iniciar sesión necesitas `APP_PASSWORD` y `SESSION_SECRET`; el backend no necesita credenciales de Gemini para permitir el registro manual.
 
 ## Base de datos y almacenamiento
 
@@ -43,17 +43,17 @@ La aplicación guarda solo el path del objeto en Postgres; las fotos permanecen 
 
 Si el navegador reporta un error CORS al subir a Storage, revisa la configuración de acceso del proyecto/bucket para permitir el dominio de la app. No conviertas el bucket en público como solución.
 
-## Anthropic (opcional hasta configurar la lectura automática)
+## Gemini (opcional hasta configurar la lectura automática)
 
-1. Crea una cuenta/API key en la consola de Anthropic y habilita facturación/límites según tu preferencia.
-2. Guarda la clave como `ANTHROPIC_API_KEY` **solo** en `.env` local y, después, en la configuración privada de Vercel. Nunca uses un prefijo `VITE_`.
-3. `ANTHROPIC_MODEL` permite cambiar el modelo; el valor inicial es `claude-sonnet-5-5`. La extracción devuelve una sugerencia editable, nunca guarda datos por sí sola. Si no hay clave, el servicio falla o la foto no se lee, se puede introducir la lectura manualmente.
+1. Crea una API key en [Google AI Studio](https://aistudio.google.com/) y habilita facturación/límites según tu preferencia.
+2. Guarda la clave como `GEMINI_API_KEY` **solo** en `.env` local y, después, en la configuración privada de Vercel. Nunca uses un prefijo `VITE_`.
+3. `GEMINI_MODEL` permite cambiar el modelo; el valor por defecto es `gemini-flash-lite-latest`. Se evaluó frente a las 13 fotos de muestra en `images/` y leyó correctamente el horómetro en las 13 (13/13); `gemini-flash-latest` no se pudo evaluar de forma concluyente por errores intermitentes de disponibilidad (503) y tiempos de espera del proveedor durante la prueba, no por fallos de lectura confirmados. La extracción devuelve una sugerencia editable, nunca guarda datos por sí sola. Si no hay clave, el servicio falla o la foto no se lee, se puede introducir la lectura manualmente.
 
 ## Despliegue Vercel
 
 1. Sube este proyecto a un repositorio privado propio. No incluyas `.env`, claves ni el directorio `.venv`.
 2. En Vercel, importa el repositorio y deja **Root Directory** en la raíz (`.`). El proyecto usa `vercel_entry.py` como entrada FastAPI; `pyproject.toml` declara el runtime y sus dependencias, y `requirements.txt` las conserva para instalaciones locales. `vercel.json` genera el frontend y lo incluye en el bundle de la función.
-3. Agrega en **Settings → Environment Variables**: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` y, cuando la obtengas, `ANTHROPIC_API_KEY`. `ANTHROPIC_MODEL` es opcional. No configures `DISABLE_AUTH=true` ni pongas secretos en variables `VITE_*`.
+3. Agrega en **Settings → Environment Variables**: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` y, cuando la obtengas, `GEMINI_API_KEY`. `GEMINI_MODEL` es opcional. No configures `DISABLE_AUTH=true` ni pongas secretos en variables `VITE_*`.
 4. Despliega y prueba el login, crear máquina, subir una de las fotos de `images/`, confirmar/editar horas, guardar y abrir el historial. No hace falta definir `VITE_API_URL`: frontend y API comparten origen y usan `/api`.
 
 La documentación consultada el 7 de diciembre de 2026 indica que Hobby incluye 1 millón de invocaciones de Functions al mes y 4 horas de CPU activa; el máximo de duración por función es 300 s y el bundle Python admite hasta 500 MB. Las fotos van directo a Supabase para no depender del límite de cuerpos de una función. Revisa [precios de Vercel](https://vercel.com/pricing), [límites de Vercel](https://vercel.com/docs/limits) y [límites de Functions](https://vercel.com/docs/functions/limitations) antes de desplegar, pues pueden cambiar.

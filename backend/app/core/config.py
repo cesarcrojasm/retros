@@ -10,8 +10,8 @@ class Settings(BaseSettings):
     app_password: str = ""
     session_secret: str = ""
     disable_auth: bool = False
-    anthropic_api_key: str = ""
-    anthropic_model: str = "claude-sonnet-5-5"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-lite-latest"
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_storage_bucket: str = "horometer-photos"

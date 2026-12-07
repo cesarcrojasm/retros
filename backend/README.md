@@ -8,7 +8,7 @@ Copy `.env.example` to `backend/.env` and configure the database, shared passwor
 
 Retros shares Finance Tracker's Supabase project and database, but all Retros SQL targets the dedicated `retros` schema. Run `migrations/001_initial_schema.sql` once in the project's SQL Editor. Create the private Storage bucket named `horometer-photos` in that same project before uploads, extraction, or photo viewing will work. Schema separation organizes tables but does not restrict the shared project's elevated credentials.
 
-`ANTHROPIC_API_KEY` is optional for manual readings. Without it, `/api/readings/extract` returns a null suggestion and instructions to enter the meter value manually.
+`GEMINI_API_KEY` is optional for manual readings. Without it, `/api/readings/extract` returns a null suggestion and instructions to enter the meter value manually. The default `GEMINI_MODEL` is `gemini-flash-lite-latest`, which read the hour-meter correctly on all 13 sample photos in `images/` during evaluation.
 
 ## Run and test
 

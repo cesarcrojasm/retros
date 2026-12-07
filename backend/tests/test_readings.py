@@ -2,6 +2,8 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import app.routes.readings as reading_routes
+import app.core.vision_extractor as vision_extractor_module
+from app.core.config import Settings
 from app.schemas.models import ReadingSaveRequest
 from app.core.readings import list_readings, save_reading
 from app.core.vision_extractor import extract_hours
@@ -42,10 +44,10 @@ def test_extract_rejects_path_outside_machine(client):
 
 
 def test_vision_extraction_falls_back_without_provider_key(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(vision_extractor_module, "get_settings", lambda: Settings(gemini_api_key=""))
     detected, note = extract_hours(b"sample photo", "image/jpeg")
     assert detected is None
-    assert "ANTHROPIC_API_KEY is not configured" in note
+    assert "GEMINI_API_KEY is not configured" in note
 
 
 def test_save_uses_real_value_for_billed_hours_and_warns_on_decrease():

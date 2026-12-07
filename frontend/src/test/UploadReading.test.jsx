@@ -21,7 +21,7 @@ describe('UploadReading', () => {
       if (path === '/machines') return Promise.resolve([{ id: 1, name: 'Máquina 1' }])
       if (path.startsWith('/readings?')) return Promise.resolve({ items: [], total: 0 })
       if (path === '/readings/upload-url') return Promise.resolve({ image_path: '1/00000000-0000-0000-0000-000000000001.jpg', upload_url: 'https://storage.example/upload', token: 'signed' })
-      if (path === '/readings/extract') return Promise.resolve({ image_path: '1/00000000-0000-0000-0000-000000000001.jpg', detected_hours: null, confidence_note: 'ANTHROPIC_API_KEY is not configured. Enter the reading manually.' })
+      if (path === '/readings/extract') return Promise.resolve({ image_path: '1/00000000-0000-0000-0000-000000000001.jpg', detected_hours: null, confidence_note: 'GEMINI_API_KEY is not configured. Enter the reading manually.' })
       if (path === '/readings') return Promise.resolve({ warning: null })
       return Promise.resolve({})
     })
@@ -32,7 +32,7 @@ describe('UploadReading', () => {
     fireEvent.submit(screen.getByRole('button', { name: 'Subir foto y leer valor' }).closest('form'))
 
     await waitFor(() => expect(api).toHaveBeenCalledWith('/readings/upload-url', expect.objectContaining({ method: 'POST' })))
-    expect(await screen.findByText(/ANTHROPIC_API_KEY is not configured/)).toBeInTheDocument()
+    expect(await screen.findByText(/GEMINI_API_KEY is not configured/)).toBeInTheDocument()
     const hours = screen.getByLabelText('Lectura confirmada (horas)')
     expect(hours).toHaveValue(null)
     fireEvent.change(hours, { target: { value: '18089' } })

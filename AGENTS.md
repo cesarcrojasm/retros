@@ -7,7 +7,7 @@ Retros records machine hour-meter readings from dashboard photos, with a React/V
 
 ## Policy
 
-- Never commit secrets; keep database credentials, `APP_PASSWORD`, `SESSION_SECRET`, the Supabase service-role key, and Anthropic keys server-side and out of `VITE_*` variables.
+- Never commit secrets; keep database credentials, `APP_PASSWORD`, `SESSION_SECRET`, the Supabase service-role key, and the Gemini API key server-side and out of `VITE_*` variables.
 - Keep the Supabase Storage bucket private; browser uploads must use short-lived signed URLs, and photo bytes must go directly to Supabase rather than through a Vercel function.
 - Never enable `DISABLE_AUTH=true` in Vercel; it is for local development only.
 - Preserve the supplied `images/` samples; do not move or delete them.
