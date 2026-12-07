@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build",
+  "functions": {
+    "vercel_entry.py": {
+      "includeFiles": "frontend/dist/**",
+      "excludeFiles": "{images/**,backend/tests/**,frontend/src/test/**,frontend/node_modules/**,.venv/**,**/__pycache__/**}",
+      "maxDuration": 60
+    }
+  }
+}
