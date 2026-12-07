@@ -7,7 +7,7 @@ Aplicación personal para registrar las lecturas diarias de horómetro por máqu
 Requisitos: Node.js 20+, Python 3.12, GNU Make y acceso a una base PostgreSQL de Supabase. Desde PowerShell en la raíz del proyecto:
 
 ```powershell
-Copy-Item backend\.env.example .env
+Copy-Item backend\.env.example backend\.env
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\dev-requirements.txt
 Set-Location frontend
@@ -15,7 +15,7 @@ npm install
 Set-Location ..
 ```
 
-Completa `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en `.env`. La clave de Anthropic es opcional para arrancar: sin ella la extracción informa que no está disponible y el usuario puede escribir la lectura. No uses `DISABLE_AUTH=true` fuera de desarrollo local.
+Completa `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en `backend/.env`. Reemplaza los valores de ejemplo; no dejes textos `replace-with` ni URLs placeholder. La clave de Anthropic es opcional para arrancar: sin ella la extracción informa que no está disponible y el usuario puede escribir la lectura. No uses `DISABLE_AUTH=true` fuera de desarrollo local.
 
 En dos terminales:
 
@@ -33,13 +33,13 @@ Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:517
 
 ## Base de datos y almacenamiento
 
-1. Crea un proyecto Supabase **nuevo**, independiente de cualquier otro proyecto.
-2. En **SQL Editor**, ejecuta `backend/migrations/001_initial_schema.sql`.
-3. En **Storage**, crea el bucket `horometer-photos` como **privado**. Los endpoints de upload, extracción y visualización fallan explícitamente si el bucket/credenciales no están configurados.
-4. Copia la URL del proyecto a `SUPABASE_URL`, la clave `service_role` a `SUPABASE_SERVICE_ROLE_KEY` y el connection string PostgreSQL a `DATABASE_URL`. Mantén esas claves solo en `.env` local o en variables privadas del proveedor; nunca en `VITE_*`.
+1. Usa el proyecto Supabase existente de Finance Tracker; no crees otro proyecto.
+2. En **SQL Editor**, ejecuta una sola vez `backend/migrations/001_initial_schema.sql`. Crea el esquema `retros` y tablas calificadas en ese esquema; no modifica las tablas de Finance Tracker.
+3. En **Storage**, crea en ese proyecto el bucket `horometer-photos` como **privado**. Los endpoints de upload, extracción y visualización fallan explícitamente si el bucket/credenciales no están configurados.
+4. En `backend/.env`, reutiliza el `DATABASE_URL` del proyecto Supabase compartido y configura `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_STORAGE_BUCKET=horometer-photos`. Conserva `APP_PASSWORD` y `SESSION_SECRET` propios de Retros; no copies los secretos de login de Finance Tracker. Mantén claves solo en `.env` local o variables privadas del proveedor; nunca en `VITE_*`.
 5. Para conexiones desde funciones serverless, usa el connection string recomendado por Supabase para el entorno/runtime elegido (pooler cuando aplique), con SSL habilitado.
 
-La aplicación guarda solo el path del objeto en Postgres; las fotos permanecen privadas y cada URL de lectura se firma por una hora. El navegador sube bytes directamente a Storage, no a una función Vercel.
+La aplicación guarda solo el path del objeto en Postgres; las fotos permanecen privadas y cada URL de lectura se firma por una hora. El navegador sube bytes directamente a Storage, no a una función Vercel. La separación de esquema es organizativa, no una frontera de permisos: las credenciales elevadas compartidas pueden acceder a ambas aplicaciones.
 
 Si el navegador reporta un error CORS al subir a Storage, revisa la configuración de acceso del proyecto/bucket para permitir el dominio de la app. No conviertas el bucket en público como solución.
 

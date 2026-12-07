@@ -61,7 +61,7 @@ def post_extract(payload: ExtractRequest):
 @router.post("", response_model=ReadingSaveResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(authenticated)])
 def post_reading(payload: ReadingSaveRequest, response: Response):
     with get_db() as cursor:
-        cursor.execute("SELECT name FROM machines WHERE id = %s", (payload.machine_id,))
+        cursor.execute("SELECT name FROM retros.machines WHERE id = %s", (payload.machine_id,))
         machine = cursor.fetchone()
         if not machine:
             raise HTTPException(status_code=404, detail="Machine not found")

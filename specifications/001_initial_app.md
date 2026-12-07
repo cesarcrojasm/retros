@@ -9,9 +9,11 @@ development; do not delete or move it.
 
 Architecturally this app is a cousin of `../finance_tracker/` (same user,
 same general stack: FastAPI backend, React/Vite frontend, Postgres on
-Supabase) but is a **separate repo/project** with its own database, its
-own auth secret, and no code sharing — don't import from `finance_tracker/`
-or point it at the same Supabase project. Hosting differs deliberately:
+Supabase) but is a **separate repo/project** with its own auth secret and
+no code sharing — don't import from `finance_tracker/`. To avoid a second
+paid Supabase project, Retros intentionally shares Finance Tracker's
+Supabase project and database, but stores its tables in a dedicated
+`retros` Postgres schema. Hosting differs deliberately:
 `finance_tracker` runs its backend as a standalone service (Railway);
 Retros runs backend and frontend **both inside one Vercel project**, the
 backend as Python serverless functions rather than a separately-hosted
@@ -120,8 +122,9 @@ isn't repeated:
 
 ## 4. Data model
 
-Single Supabase Postgres database, created fresh for this project (not
-shared with `finance_tracker`). Migrations live in
+Single Supabase Postgres database shared with `finance_tracker`; all
+Retros tables live in the dedicated `retros` schema and SQL must qualify
+tables with that schema. Migrations live in
 `backend/migrations/*.sql`, run in order through the Supabase SQL editor,
 same convention as `finance_tracker`.
 
@@ -129,13 +132,15 @@ same convention as `finance_tracker`.
 
 ```sql
 -- backend/migrations/001_initial_schema.sql
-CREATE TABLE machines (
+CREATE SCHEMA IF NOT EXISTS retros;
+
+CREATE TABLE retros.machines (
     id          BIGSERIAL PRIMARY KEY,
     name        TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX machines_name_key ON machines (lower(name));
+CREATE UNIQUE INDEX machines_name_key ON retros.machines (lower(name));
 ```
 
 Just the one attribute the user asked for (`name`), plus bookkeeping. The
@@ -147,9 +152,9 @@ rather than defending it.
 ### 4.2 `readings`
 
 ```sql
-CREATE TABLE readings (
+CREATE TABLE retros.readings (
     id                BIGSERIAL PRIMARY KEY,
-    machine_id        BIGINT NOT NULL REFERENCES machines(id) ON DELETE CASCADE,
+    machine_id        BIGINT NOT NULL REFERENCES retros.machines(id) ON DELETE CASCADE,
     reading_date      DATE NOT NULL,
     real_hours        NUMERIC(10, 1) NOT NULL,
     billed_hours      NUMERIC(10, 1) NOT NULL,
@@ -162,7 +167,7 @@ CREATE TABLE readings (
 );
 
 CREATE INDEX readings_machine_id_reading_date_idx
-    ON readings (machine_id, reading_date DESC);
+    ON retros.readings (machine_id, reading_date DESC);
 ```
 
 Column notes:
@@ -471,9 +476,10 @@ asked for one yet; don't build it speculatively.
 ## 9. Deployment
 
 Two providers, not three — this is the one deliberate deviation from
-`finance_tracker`'s pattern (decision 6). Entirely separate
-projects/instances from `finance_tracker` either way — do not reuse its
-Supabase project or Vercel project.
+`finance_tracker`'s pattern (decision 6). Retros shares the existing
+Supabase project and database with `finance_tracker`, using the dedicated
+`retros` schema and a separate private Storage bucket. The Vercel project
+remains separate.
 
 **Why not Render/Railway for the backend, given this is a vision-model
 call (no local OCR, no heavy local dependency like Tesseract to install):**
@@ -489,8 +495,12 @@ project this size. Revisit this if usage patterns change enough that
 Vercel's function-invocation or active-CPU quotas become a real
 constraint (unlikely at this scale) — see decision 6 for the numbers.
 
-- **Database + Storage:** new Supabase project. Run `001_initial_schema.sql`
-  via the SQL editor. Create the private `horometer-photos` bucket by hand.
+- **Database + Storage:** reuse the existing Supabase project. Run
+  `001_initial_schema.sql` once via the SQL editor; it creates the `retros`
+  schema and Retros tables without changing Finance Tracker tables. Create
+  the private `horometer-photos` bucket in the same project by hand. The
+  schema separates table organization, not credential privileges: server
+  credentials for the shared project can access both applications' data.
 - **Backend + Frontend:** one new Vercel project (root directory per 5.1's
   resolution — likely `/frontend`, with the FastAPI app reachable through
   `frontend/api/`), built from `npm run build` (frontend) plus Vercel's

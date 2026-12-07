@@ -1,4 +1,6 @@
 from app.core.security import authenticate_password, require_auth
+import app.core.security as security_module
+from app.core.config import Settings
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 import pytest
@@ -22,6 +24,7 @@ def test_login_rejects_wrong_password(client, monkeypatch):
 def test_login_reports_missing_auth_configuration(client, monkeypatch):
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.delenv("SESSION_SECRET", raising=False)
+    monkeypatch.setattr(security_module, "get_settings", lambda: Settings(app_password="", session_secret=""))
     response = client.post("/api/auth/login", json={"password": "anything"})
     assert response.status_code == 503
 

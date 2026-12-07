@@ -20,6 +20,7 @@ def test_readings_are_paginated_and_filtered(client, monkeypatch):
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert response.json()["items"][0]["machine_name"] == "Excavadora"
+    assert "FROM retros.readings r" in cursor.queries[0][0]
     assert "r.machine_id = %s" in cursor.queries[0][0]
 
 

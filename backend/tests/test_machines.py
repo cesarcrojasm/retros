@@ -20,7 +20,7 @@ def test_get_machines_returns_name_ordered_rows(client, monkeypatch):
     response = client.get("/api/machines")
     assert response.status_code == 200
     assert response.json()[0]["name"] == "Máquina 1"
-    assert "ORDER BY name" in cursor.queries[0][0]
+    assert "FROM retros.machines ORDER BY name" in cursor.queries[0][0]
 
 
 def test_create_machine_returns_201(client, monkeypatch):

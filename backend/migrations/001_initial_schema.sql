@@ -1,14 +1,16 @@
-CREATE TABLE machines (
+CREATE SCHEMA IF NOT EXISTS retros;
+
+CREATE TABLE retros.machines (
     id BIGSERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX machines_name_key ON machines (lower(name));
+CREATE UNIQUE INDEX machines_name_key ON retros.machines (lower(name));
 
-CREATE TABLE readings (
+CREATE TABLE retros.readings (
     id BIGSERIAL PRIMARY KEY,
-    machine_id BIGINT NOT NULL REFERENCES machines(id) ON DELETE CASCADE,
+    machine_id BIGINT NOT NULL REFERENCES retros.machines(id) ON DELETE CASCADE,
     reading_date DATE NOT NULL,
     real_hours NUMERIC(10, 1) NOT NULL,
     billed_hours NUMERIC(10, 1) NOT NULL,
@@ -21,4 +23,4 @@ CREATE TABLE readings (
 );
 
 CREATE INDEX readings_machine_id_reading_date_idx
-    ON readings (machine_id, reading_date DESC);
+    ON retros.readings (machine_id, reading_date DESC);

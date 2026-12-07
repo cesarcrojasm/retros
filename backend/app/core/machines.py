@@ -2,14 +2,14 @@ from psycopg2 import Error as PostgresError
 
 
 def list_machines(cursor):
-    cursor.execute("SELECT id, name, created_at FROM machines ORDER BY name")
+    cursor.execute("SELECT id, name, created_at FROM retros.machines ORDER BY name")
     return cursor.fetchall()
 
 
 def create_machine(cursor, name: str):
     try:
         cursor.execute(
-            "INSERT INTO machines (name) VALUES (%s) RETURNING id, name, created_at",
+            "INSERT INTO retros.machines (name) VALUES (%s) RETURNING id, name, created_at",
             (name,),
         )
     except PostgresError as exc:
@@ -22,7 +22,7 @@ def create_machine(cursor, name: str):
 def rename_machine(cursor, machine_id: int, name: str):
     try:
         cursor.execute(
-            "UPDATE machines SET name = %s WHERE id = %s RETURNING id, name, created_at",
+            "UPDATE retros.machines SET name = %s WHERE id = %s RETURNING id, name, created_at",
             (name, machine_id),
         )
     except PostgresError as exc:
@@ -33,5 +33,5 @@ def rename_machine(cursor, machine_id: int, name: str):
 
 
 def delete_machine(cursor, machine_id: int) -> bool:
-    cursor.execute("DELETE FROM machines WHERE id = %s RETURNING id", (machine_id,))
+    cursor.execute("DELETE FROM retros.machines WHERE id = %s RETURNING id", (machine_id,))
     return cursor.fetchone() is not None
