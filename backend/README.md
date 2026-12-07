@@ -4,7 +4,7 @@ FastAPI API for Retros. Routes are in `app/routes/`, reusable SQL and provider l
 
 ## Configuration
 
-Copy `.env.example` to `backend/.env` and configure the database, shared password, session secret and Supabase values. Replace the example placeholders. Keep secrets out of frontend `VITE_*` variables; `backend/.env` is gitignored.
+Copy `.env.example` to `backend/.env` and configure the database, shared password, session secret and Supabase values. Replace the example placeholders. `SUPABASE_URL` must be the project base URL only (for example, `https://<project-ref>.supabase.co`), without `/rest/v1` or `/storage/v1`. Keep secrets out of frontend `VITE_*` variables; `backend/.env` is gitignored.
 
 Retros shares Finance Tracker's Supabase project and database, but all Retros SQL targets the dedicated `retros` schema. Run `migrations/001_initial_schema.sql` once in the project's SQL Editor. Create the private Storage bucket named `horometer-photos` in that same project before uploads, extraction, or photo viewing will work. Schema separation organizes tables but does not restrict the shared project's elevated credentials.
 

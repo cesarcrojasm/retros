@@ -36,7 +36,7 @@ Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:517
 1. Usa el proyecto Supabase existente de Finance Tracker; no crees otro proyecto.
 2. En **SQL Editor**, ejecuta una sola vez `backend/migrations/001_initial_schema.sql`. Crea el esquema `retros` y tablas calificadas en ese esquema; no modifica las tablas de Finance Tracker.
 3. En **Storage**, crea en ese proyecto el bucket `horometer-photos` como **privado**. Los endpoints de upload, extracción y visualización fallan explícitamente si el bucket/credenciales no están configurados.
-4. En `backend/.env`, reutiliza el `DATABASE_URL` del proyecto Supabase compartido y configura `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_STORAGE_BUCKET=horometer-photos`. Conserva `APP_PASSWORD` y `SESSION_SECRET` propios de Retros; no copies los secretos de login de Finance Tracker. Mantén claves solo en `.env` local o variables privadas del proveedor; nunca en `VITE_*`.
+4. En `backend/.env`, reutiliza el `DATABASE_URL` del proyecto Supabase compartido y configura `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_STORAGE_BUCKET=horometer-photos`. `SUPABASE_URL` debe ser la URL base del proyecto (`https://<project-ref>.supabase.co`), sin añadir `/rest/v1` ni `/storage/v1`; el backend añade esas rutas. Conserva `APP_PASSWORD` y `SESSION_SECRET` propios de Retros; no copies los secretos de login de Finance Tracker. Mantén claves solo en `.env` local o variables privadas del proveedor; nunca en `VITE_*`.
 5. Para conexiones desde funciones serverless, usa el connection string recomendado por Supabase para el entorno/runtime elegido (pooler cuando aplique), con SSL habilitado.
 
 La aplicación guarda solo el path del objeto en Postgres; las fotos permanecen privadas y cada URL de lectura se firma por una hora. El navegador sube bytes directamente a Storage, no a una función Vercel. La separación de esquema es organizativa, no una frontera de permisos: las credenciales elevadas compartidas pueden acceder a ambas aplicaciones.
@@ -52,7 +52,7 @@ Si el navegador reporta un error CORS al subir a Storage, revisa la configuraci�
 ## Despliegue Vercel
 
 1. Sube este proyecto a un repositorio privado propio. No incluyas `.env`, claves ni el directorio `.venv`.
-2. En Vercel, importa el repositorio y deja **Root Directory** en la raíz (`.`). El proyecto usa `vercel_entry.py` como entrada FastAPI; `pyproject.toml` y `requirements.txt` están en esa raíz para que Vercel detecte el runtime Python. `vercel.json` genera el frontend y lo incluye en el bundle de la función.
+2. En Vercel, importa el repositorio y deja **Root Directory** en la raíz (`.`). El proyecto usa `vercel_entry.py` como entrada FastAPI; `pyproject.toml` declara el runtime y sus dependencias, y `requirements.txt` las conserva para instalaciones locales. `vercel.json` genera el frontend y lo incluye en el bundle de la función.
 3. Agrega en **Settings → Environment Variables**: `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` y, cuando la obtengas, `ANTHROPIC_API_KEY`. `ANTHROPIC_MODEL` es opcional. No configures `DISABLE_AUTH=true` ni pongas secretos en variables `VITE_*`.
 4. Despliega y prueba el login, crear máquina, subir una de las fotos de `images/`, confirmar/editar horas, guardar y abrir el historial. No hace falta definir `VITE_API_URL`: frontend y API comparten origen y usan `/api`.
 
