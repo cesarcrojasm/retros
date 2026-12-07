@@ -3,9 +3,14 @@ import { api, jsonBody } from '../api.js'
 import Notice from '../components/Notice.jsx'
 
 const today = () => new Date().toLocaleDateString('en-CA')
+const formatHours = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? String(Math.round(number)) : ''
+}
 
 export default function UploadReading({ token }) {
   const [machines, setMachines] = useState([])
+  const [loadingMachines, setLoadingMachines] = useState(true)
   const [machineId, setMachineId] = useState('')
   const [readingDate, setReadingDate] = useState(today())
   const [file, setFile] = useState(null)
@@ -21,7 +26,17 @@ export default function UploadReading({ token }) {
   const preview = useMemo(() => file ? URL.createObjectURL(file) : '', [file])
 
   useEffect(() => {
-    api('/machines', { token }).then((list) => { setMachines(list); if (list[0]) setMachineId(String(list[0].id)) }).catch((err) => setError(err.message))
+    let active = true
+    api('/machines', { token })
+      .then((list) => {
+        if (active) {
+          setMachines(list)
+          if (list[0]) setMachineId(String(list[0].id))
+        }
+      })
+      .catch((err) => { if (active) setError(err.message) })
+      .finally(() => { if (active) setLoadingMachines(false) })
+    return () => { active = false }
   }, [token])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
   useEffect(() => {
@@ -51,7 +66,7 @@ export default function UploadReading({ token }) {
       if (!uploaded.ok) throw new Error(`No se pudo subir la foto (${uploaded.status}). Revisa el bucket de Supabase y su acceso.`)
       const result = await api('/readings/extract', { token, method: 'POST', body: jsonBody({ machine_id: Number(machineId), image_path: signed.image_path }) })
       setImagePath(result.image_path); setDetectedHours(result.detected_hours)
-      setHours(result.detected_hours == null ? '' : String(result.detected_hours))
+      setHours(result.detected_hours == null ? '' : formatHours(result.detected_hours))
       setNote(result.confidence_note || '')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -81,15 +96,15 @@ export default function UploadReading({ token }) {
       <form onSubmit={imagePath ? save : uploadAndExtract} className="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
         <div className="space-y-5 rounded-2xl border border-sand-200 bg-white p-5 shadow-soft sm:p-7">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label htmlFor="machine-select" className="form-label">Máquina</label><select id="machine-select" required value={machineId} onChange={(event) => setMachineId(event.target.value)} className="form-control"><option value="" disabled>Elige una máquina</option>{machines.map((machine) => <option key={machine.id} value={machine.id}>{machine.name}</option>)}</select></div>
+            <div><label htmlFor="machine-select" className="form-label">Máquina</label><select id="machine-select" required disabled={loadingMachines} value={machineId} onChange={(event) => setMachineId(event.target.value)} className="form-control"><option value="" disabled>{loadingMachines ? 'Cargando máquinas…' : 'Elige una máquina'}</option>{machines.map((machine) => <option key={machine.id} value={machine.id}>{machine.name}</option>)}</select></div>
             <div><label htmlFor="reading-date" className="form-label">Fecha de lectura</label><input id="reading-date" type="date" required value={readingDate} onChange={(event) => setReadingDate(event.target.value)} className="form-control" /></div>
           </div>
           <div><label htmlFor="meter-photo" className="form-label">Foto del tablero</label><input id="meter-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={chooseFile} required={!imagePath} className="form-control file:mr-4 file:rounded-lg file:border-0 file:bg-forest-50 file:px-3 file:py-2 file:font-semibold file:text-forest-800" /><p className="mt-2 text-xs text-slate-500">JPEG, PNG o WebP. La foto se envía directamente al almacenamiento privado.</p></div>
           {!imagePath && <button disabled={busy || !machineId || !machines.length} className="w-full rounded-xl bg-forest-800 px-5 py-3 font-semibold text-white hover:bg-forest-700 disabled:opacity-60">{busy ? 'Subiendo y leyendo…' : 'Subir foto y leer valor'}</button>}
           {imagePath && <div className="space-y-4 border-t border-sand-100 pt-5">
-            <div><label htmlFor="meter-hours" className="form-label">Lectura confirmada (horas)</label><div className="relative"><input id="meter-hours" type="number" min="0" max="999999999.9" step="0.1" required value={hours} onChange={(event) => setHours(event.target.value)} placeholder="Ej. 18089" className="form-control pr-16 text-lg font-semibold" /><span className="pointer-events-none absolute right-4 top-3 text-sm text-slate-500">horas</span></div></div>
+            <div><label htmlFor="meter-hours" className="form-label">Lectura confirmada (horas)</label><input id="meter-hours" type="number" min="0" max="999999999" step="1" required value={hours} onChange={(event) => setHours(event.target.value)} placeholder="Ej. 18089" className="form-control text-lg font-semibold" /></div>
             {note && <Notice tone="warning">{note}</Notice>}
-            {detectedHours != null && <p className="text-xs text-slate-500">Sugerencia automática: {detectedHours} h. Verifica y corrige antes de guardar.</p>}
+            {detectedHours != null && <p className="text-xs text-slate-500">Sugerencia automática: {formatHours(detectedHours)}. Verifica y corrige antes de guardar.</p>}
             <button disabled={busy || hours === ''} className="w-full rounded-xl bg-forest-800 px-5 py-3 font-semibold text-white hover:bg-forest-700 disabled:opacity-60">{busy ? 'Guardando…' : 'Guardar lectura'}</button>
             <button type="button" disabled={busy} onClick={() => { setFile(null); setImagePath(''); setHours(''); setNote('') }} className="w-full rounded-xl border border-sand-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-sand-50">Elegir otra foto</button>
           </div>}

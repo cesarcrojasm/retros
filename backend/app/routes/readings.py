@@ -1,13 +1,35 @@
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.security import HTTPBearer
+from fastapi.responses import StreamingResponse
+from io import BytesIO
 
-from app.core.readings import find_reading_image, list_readings, machine_exists, save_reading
+from app.core.readings import (
+    MachineNotFoundError,
+    ReadingConflictError,
+    delete_reading,
+    export_readings_workbook,
+    find_reading_image,
+    list_readings,
+    machine_exists,
+    save_reading,
+    update_reading,
+)
 from app.core.security import require_auth
 from app.core.storage import StorageError, create_read_url, create_upload_url, download_image, validate_image_path
 from app.core.vision_extractor import extract_hours
 from app.db.database import get_db
-from app.schemas.models import ExtractRequest, ExtractResponse, ImageUrlResponse, ReadingPage, ReadingSaveRequest, ReadingSaveResponse, UploadUrlRequest, UploadUrlResponse
+from app.schemas.models import (
+    ExtractRequest,
+    ExtractResponse,
+    ImageUrlResponse,
+    ReadingPage,
+    ReadingSaveRequest,
+    ReadingSaveResponse,
+    ReadingUpdateRequest,
+    UploadUrlRequest,
+    UploadUrlResponse,
+)
 
 router = APIRouter(prefix="/api/readings", tags=["readings"])
 bearer = HTTPBearer(auto_error=False)
@@ -72,6 +94,40 @@ def post_reading(payload: ReadingSaveRequest, response: Response):
     if not row.pop("was_created"):
         response.status_code = status.HTTP_200_OK
     return row
+
+
+@router.patch("/{reading_id}", response_model=ReadingSaveResponse, dependencies=[Depends(authenticated)])
+def patch_reading(reading_id: int, payload: ReadingUpdateRequest):
+    with get_db() as cursor:
+        try:
+            reading = update_reading(cursor, reading_id, payload)
+        except MachineNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ReadingConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if reading is None:
+        raise HTTPException(status_code=404, detail="Reading not found")
+    return reading
+
+
+@router.delete("/{reading_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(authenticated)])
+def remove_reading(reading_id: int):
+    with get_db() as cursor:
+        deleted = delete_reading(cursor, reading_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Reading not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/export", dependencies=[Depends(authenticated)])
+def export_history():
+    with get_db() as cursor:
+        workbook = export_readings_workbook(cursor)
+    return StreamingResponse(
+        BytesIO(workbook),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="retros-historial.xlsx"'},
+    )
 
 
 @router.get("/{reading_id}/image-url", response_model=ImageUrlResponse, dependencies=[Depends(authenticated)])

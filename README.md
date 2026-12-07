@@ -2,6 +2,8 @@
 
 Aplicación personal para registrar las lecturas diarias de horómetro por máquina. La API FastAPI y la interfaz React se despliegan juntas en un proyecto Vercel; PostgreSQL y las fotos privadas viven en un proyecto Supabase independiente.
 
+Las horas reales y facturables se guardan como enteros y se muestran sin sufijos de unidad; las horas facturables siempre igualan las reales.
+
 ## Desarrollo local
 
 Requisitos: Node.js 20+, Python 3.12, GNU Make y acceso a una base PostgreSQL de Supabase. Desde PowerShell en la raíz del proyecto:
@@ -34,7 +36,7 @@ Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:517
 ## Base de datos y almacenamiento
 
 1. Usa el proyecto Supabase existente de Finance Tracker; no crees otro proyecto.
-2. En **SQL Editor**, ejecuta una sola vez `backend/migrations/001_initial_schema.sql`. Crea el esquema `retros` y tablas calificadas en ese esquema; no modifica las tablas de Finance Tracker.
+2. En **SQL Editor**, ejecuta `backend/migrations/*.sql` en orden. Si ya habías ejecutado `001_initial_schema.sql`, ejecuta ahora `002_integer_hour_readings.sql`; adapta las columnas de horas reales/facturables al nuevo requisito de enteros. La revisión actual encontró cero lecturas fraccionarias, así que esa migración no cambia los valores existentes.
 3. En **Storage**, crea en ese proyecto el bucket `horometer-photos` como **privado**. Los endpoints de upload, extracción y visualización fallan explícitamente si el bucket/credenciales no están configurados.
 4. En `backend/.env`, reutiliza el `DATABASE_URL` del proyecto Supabase compartido y configura `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_STORAGE_BUCKET=horometer-photos`. `SUPABASE_URL` debe ser la URL base del proyecto (`https://<project-ref>.supabase.co`), sin añadir `/rest/v1` ni `/storage/v1`; el backend añade esas rutas. Conserva `APP_PASSWORD` y `SESSION_SECRET` propios de Retros; no copies los secretos de login de Finance Tracker. Mantén claves solo en `.env` local o variables privadas del proveedor; nunca en `VITE_*`.
 5. Para conexiones desde funciones serverless, usa el connection string recomendado por Supabase para el entorno/runtime elegido (pooler cuando aplique), con SSL habilitado.

@@ -57,9 +57,15 @@ class ExtractResponse(BaseModel):
 class ReadingSaveRequest(BaseModel):
     machine_id: int = Field(gt=0)
     reading_date: date
-    real_hours: Decimal = Field(ge=0, le=Decimal("999999999.9"), max_digits=10, decimal_places=1)
+    real_hours: int = Field(ge=0, le=999999999)
     image_path: str = Field(min_length=1, max_length=512)
     detected_hours: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999.9"), max_digits=10, decimal_places=1)
+
+
+class ReadingUpdateRequest(BaseModel):
+    machine_id: int | None = Field(default=None, gt=0)
+    reading_date: date | None = None
+    real_hours: int | None = Field(default=None, ge=0, le=999999999)
 
 
 class ReadingResponse(BaseModel):
@@ -67,8 +73,8 @@ class ReadingResponse(BaseModel):
     machine_id: int
     machine_name: str
     reading_date: date
-    real_hours: Decimal
-    billed_hours: Decimal
+    real_hours: int
+    billed_hours: int
     detected_hours: Decimal | None
     extraction_source: str
     created_at: datetime

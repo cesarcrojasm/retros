@@ -13,3 +13,5 @@ frontend/dist/
 frontend/.vite/
 .vercel/
 images/
+specifications/
+uv.lock

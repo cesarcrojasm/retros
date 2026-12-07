@@ -75,6 +75,22 @@ def download_image(machine_id: int, image_path: str) -> tuple[bytes, str]:
     return response.content, response.headers.get("content-type", "image/jpeg").split(";", 1)[0]
 
 
+def delete_image(image_path: str) -> None:
+    root, headers, bucket = _storage_config()
+    endpoint = urljoin(root, f"object/{quote(bucket, safe='')}")
+    try:
+        response = httpx.request(
+            "DELETE",
+            endpoint,
+            headers=headers,
+            json={"prefixes": [image_path]},
+            timeout=15,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise StorageError("Could not delete the image from Supabase Storage") from exc
+
+
 def create_read_url(image_path: str) -> dict[str, str]:
     root, headers, bucket = _storage_config()
     endpoint = urljoin(root, f"object/sign/{quote(bucket, safe='')}/{quote(image_path, safe='/')}")

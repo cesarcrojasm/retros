@@ -28,7 +28,7 @@ Retros records machine hour-meter readings from dashboard photos, with a React/V
 - Keep FastAPI routes thin; put reusable SQL and provider/business logic in `backend/app/core/`.
 - Route modules bind their own `get_db` import; patch `app.routes.<route>.get_db` in route tests, not only `app.db.database.get_db`.
 - Keep photo bytes and provider secrets out of the browser/API payload path: upload through signed Supabase Storage URLs, then send only the storage path to FastAPI. Extraction only suggests a value; the user must confirm/edit it before saving.
-- Save `billed_hours` equal to confirmed `real_hours` until the product spec defines different billing logic; one machine/date pair is an upsert, not a second reading.
+- Keep confirmed `real_hours` and `billed_hours` as whole numbers, and save `billed_hours` equal to `real_hours` until the product spec defines different billing logic; one machine/date pair is an upsert, not a second reading.
 
 ## Known pitfalls
 

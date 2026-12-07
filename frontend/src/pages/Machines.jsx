@@ -9,9 +9,16 @@ export default function Machines({ token }) {
   const [editName, setEditName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   async function load() {
-    setMachines(await api('/machines', { token }))
+    setLoading(true)
+    setError('')
+    try {
+      setMachines(await api('/machines', { token }))
+    } finally {
+      setLoading(false)
+    }
   }
   useEffect(() => { load().catch((err) => setError(err.message)) }, [token])
 
@@ -54,7 +61,7 @@ export default function Machines({ token }) {
         <button disabled={busy} className="rounded-xl bg-forest-800 px-5 py-2.5 font-semibold text-white hover:bg-forest-700 disabled:opacity-60">Agregar máquina</button>
       </form>
       <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft">
-        {machines.length === 0 ? <p className="p-8 text-center text-slate-500">Todavía no hay máquinas. Agrega la primera para comenzar.</p> : (
+        {loading ? <p role="status" className="p-8 text-center text-slate-500">Cargando máquinas…</p> : machines.length === 0 ? <p className="p-8 text-center text-slate-500">{error ? 'No se pudieron cargar las máquinas.' : 'Todavía no hay máquinas. Agrega la primera para comenzar.'}</p> : (
           <ul className="divide-y divide-sand-100">
             {machines.map((machine) => <li key={machine.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               {renaming === machine.id ? <form onSubmit={renameMachine} className="flex flex-1 gap-2"><label htmlFor={`rename-${machine.id}`} className="sr-only">Nuevo nombre</label><input id={`rename-${machine.id}`} autoFocus value={editName} onChange={(event) => setEditName(event.target.value)} className="flex-1 rounded-lg border-slate-300" /><button className="text-sm font-semibold text-forest-700">Guardar</button><button type="button" onClick={() => setRenaming(null)} className="text-sm text-slate-500">Cancelar</button></form> : <div><p className="font-semibold text-slate-900">{machine.name}</p><p className="text-xs text-slate-500">Agregada {new Date(machine.created_at).toLocaleDateString('es-CO')}</p></div>}
