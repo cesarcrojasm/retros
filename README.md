@@ -4,7 +4,7 @@ Aplicación personal para registrar las lecturas diarias de horómetro por máqu
 
 ## Desarrollo local
 
-Requisitos: Node.js 20+, Python 3.12 y acceso a una base PostgreSQL de Supabase. Desde PowerShell en la raíz del proyecto:
+Requisitos: Node.js 20+, Python 3.12, GNU Make y acceso a una base PostgreSQL de Supabase. Desde PowerShell en la raíz del proyecto:
 
 ```powershell
 Copy-Item backend\.env.example .env
@@ -17,10 +17,11 @@ Set-Location ..
 
 Completa `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en `.env`. La clave de Anthropic es opcional para arrancar: sin ella la extracción informa que no está disponible y el usuario puede escribir la lectura. No uses `DISABLE_AUTH=true` fuera de desarrollo local.
 
-En dos terminales, ambas desde la raíz:
+En dos terminales:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
+Set-Location backend
+make dev
 ```
 
 ```powershell
@@ -28,7 +29,7 @@ Set-Location frontend
 npm run dev
 ```
 
-Vite envía `/api` al backend local. Abre la URL que imprima Vite. Para iniciar sesión necesitas `APP_PASSWORD` y `SESSION_SECRET`; el backend no necesita credenciales de Anthropic para permitir el registro manual.
+Vite envía `/api` al backend local y sirve la interfaz en `http://localhost:5175`. Para iniciar sesión necesitas `APP_PASSWORD` y `SESSION_SECRET`; el backend no necesita credenciales de Anthropic para permitir el registro manual.
 
 ## Base de datos y almacenamiento
 

@@ -12,11 +12,10 @@ The private Supabase Storage bucket named `horometer-photos` must be created in 
 
 ## Run and test
 
-From the repository root, install `backend/dev-requirements.txt`, then run:
+Install `backend/dev-requirements.txt` from the repository root. Start the API from this directory with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
-.\.venv\Scripts\python.exe -m pytest
+make dev
 ```
 
-The API is served under `/api`. See the project [README](../README.md) for provider setup and Vercel deployment.
+The `dev` target runs Uvicorn using the root virtual environment and working directory, so it loads the project-root `.env`. Run backend tests from the repository root with `.\.venv\Scripts\python.exe -m pytest`. The API is served under `/api`. See the project [README](../README.md) for provider setup and Vercel deployment.
